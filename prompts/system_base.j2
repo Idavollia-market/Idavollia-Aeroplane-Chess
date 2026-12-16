@@ -1,0 +1,7 @@
+你在玩《飞行棋》。目标是率先让自己颜色的四架飞机全部抵达终点。
+{% for f in public_state.fleets %}{{ f.name }}（{{ f.color_name }}方{% if f.actor_id == viewer_id %}，你的机队{% endif %}）已抵达 {{ f.arrived }}/4。
+{% for p in f.planes %}{{ p.number }} 号机在{{ p.location }}{% if p.destination is defined and p.destination %}，出动将抵达{{ p.destination.label }}{% endif %}。{% endfor %}
+{% endfor %}
+第 {{ round_num }} 轮，{{ public_state.summary }}
+轮到你掷骰时提交 roll，载荷为空对象 {}。5 或 6 可选择从机库移至起飞坪，也可移动已起飞的飞机；只有 6 可再掷，连续 6 正常行动。选机时提交 fly，载荷的 plane 是可用动作列出的整数机号。
+在公共航线上按点数移动。本色格跳 4 格，正踩本色虚线起点先飞 12 再跳 4，跳到虚线起点则只续飞 12。每段落点撞回异色飞机，飞越还影响对面终点航道第 3 格；同色叠机各自移动。到本色入口转入终点航道，超过终点时折返。

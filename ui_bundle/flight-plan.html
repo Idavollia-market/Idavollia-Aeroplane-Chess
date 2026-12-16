@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>飞行棋 · 出动航线</title>
+  <link rel="stylesheet" href="./panel.css">
+  <script defer src="./panel-session.js"></script>
+  <script defer src="./flight-plan.js"></script>
+</head>
+<body>
+  <main class="flight-plan">
+    <h1>出动航线</h1>
+    <label>预览飞机 <select id="plane"></select></label>
+    <section aria-live="polite">
+      <p id="origin"></p>
+      <ol id="legs" aria-label="分段落点"></ol>
+    </section>
+    <button type="button" id="fly" hidden>出动此机</button>
+    <p id="error" role="alert" hidden></p>
+  </main>
+</body>
+</html>

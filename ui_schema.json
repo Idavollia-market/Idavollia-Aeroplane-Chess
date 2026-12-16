@@ -1,0 +1,87 @@
+{
+  "schema_version": "1.2",
+  "phase_labels": {
+    "roll": "掷骰",
+    "move": "选择飞机",
+    "over": "全部归航"
+  },
+  "rules_guide": {
+    "title": "飞行棋规则",
+    "sections": [
+      {
+        "heading": "机队与目标",
+        "paragraphs": [
+          "每人执一色，四架飞机放在本色机库。座号最小的黄方先行，之后按座号轮流行动。两人局使用对角的黄、红两色。率先将四架飞机全部送到各自终点的玩家获胜。"
+        ]
+      },
+      {
+        "heading": "掷骰与起飞",
+        "paragraphs": [
+          "掷 5 或 6 时，可以将一架飞机从机库移到本色三角起飞坪，本次点数用完。也可以选择一架已起飞的飞机，按点数前进。起飞坪上的飞机从下一次移动开始计步，紧邻起飞坪的公共格算第 1 步。",
+          "只有 6 点可以在移动完毕后再掷一次，连续掷 6 也照常行动。没有飞机可动时自动换人。"
+        ]
+      },
+      {
+        "heading": "跳格与虚线捷径",
+        "paragraphs": [
+          "沿公共航线顺时针飞行。按点数落到本色格时，再向前跳 4 格，每次最多跳一次。本色终点航道的入口是例外，在这里直接准备转入航道。",
+          "正好落在画有本色飞机的虚线起点时，先沿虚线飞 12 格，再跳 4 格。如果先跳 4 格落到虚线起点，则只接着飞越 12 格。这两种情况分别在最后一次落点停下。"
+        ]
+      },
+      {
+        "heading": "撞机与叠机",
+        "paragraphs": [
+          "普通移动、跳格、飞越的每一段落在公共格时，将该格所有异色飞机撞回机库。普通经过的格子可通行。沿虚线飞越时，还会将虚线正下方、对面终点航道第 3 格的飞机撞回机库。",
+          "同色飞机可叠在一格，分别选择、分别移动。机库和起飞坪属于本色，已抵达终点的飞机也安全。"
+        ]
+      },
+      {
+        "heading": "抵达终点",
+        "paragraphs": [
+          "顺时针绕行至本色入口后，转入 6 格专属终点航道。点数恰好走完停在箭头处才算抵达。点数过多时，走到箭头后沿航道倒退剩余步数，下次从停下的位置重新向前走。"
+        ]
+      }
+    ]
+  },
+  "reference": {
+    "title": "四色航线图",
+    "images": [
+      {
+        "asset_id": "board",
+        "alt": "四角机库、三角起飞坪、公共航线和虚线捷径的俯视图",
+        "caption": "箭头指向终点，彩色虚线连接本色飞越起点和落点。棋盘原作者 Mliu92，改编自 Fei xing qi board (BYGR)，CC BY-SA 4.0。"
+      }
+    ]
+  },
+  "components": [
+    {
+      "component": "sandbox_panel"
+    },
+    {
+      "component": "row"
+    },
+    {
+      "component": "table_scene"
+    },
+    {
+      "component": "action_bar"
+    }
+  ],
+  "assets": {
+    "cover": "assets/cover.webp",
+    "table": "assets/table.webp",
+    "images": {
+      "board": "assets/board.webp",
+      "yellow": "assets/yellow.webp",
+      "green": "assets/green.webp",
+      "red": "assets/red.webp",
+      "blue": "assets/blue.webp",
+      "die_1": "assets/die_1.webp",
+      "die_2": "assets/die_2.webp",
+      "die_3": "assets/die_3.webp",
+      "die_4": "assets/die_4.webp",
+      "die_5": "assets/die_5.webp",
+      "die_6": "assets/die_6.webp"
+    }
+  }
+}

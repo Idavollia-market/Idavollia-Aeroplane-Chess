@@ -1,0 +1,52 @@
+/** 出动航线。读取裁决器公布的分段落点，允许当前行动席确认预览的飞机。 */
+'use strict'
+
+const select = byId('plane')
+const fly = byId('fly')
+let fleet
+
+function refreshActions() {
+  fly.hidden = !select.value || !mayFly(fleet, Number(select.value))
+}
+
+function showRoute() {
+  const plane = fleet.planes.find(p => p.number === Number(select.value))
+  byId('origin').textContent = '出发地 · ' + plane.location
+  byId('legs').replaceChildren(...plane.destination.legs.map(leg => {
+    const item = document.createElement('li')
+    item.textContent = leg.maneuver + ' → ' + leg.location
+    return item
+  }))
+  fly.textContent = '出动 ' + plane.number + ' 号机'
+  refreshActions()
+}
+
+const submit = connectFlightPanel('flight_plan', {
+  refreshActions,
+  sync(_data, previous) {
+    // 同一决策点的倍速或只读状态更新不打断正在浏览的下拉框。
+    if (previous?.phase_seq === view.phase_seq && previous?.viewer_id === view.viewer_id) {
+      refreshActions()
+      return
+    }
+    fleet = view.public_state.fleets.find(f => f.actor_id === view.active_speaker_id)
+    // 宿主可能在卸载前投递下一阶段的视图，先撤去旧选项。
+    const candidates = fleet?.planes.filter(p => p.destination) || []
+    const selected = Number(select.value)
+    select.replaceChildren(...candidates.map(p => new Option(fleet.color_name + '方 ' + p.number + ' 号机', p.number)))
+    if (candidates.some(p => p.number === selected)) select.value = String(selected)
+    if (candidates.length) showRoute()
+    else {
+      byId('origin').textContent = ''
+      byId('legs').replaceChildren()
+      fly.hidden = true
+    }
+  },
+})
+
+select.addEventListener('change', showRoute)
+fly.addEventListener('click', () => submit('fly', { plane: Number(select.value) }))
+const plan = document.querySelector('.flight-plan')
+new ResizeObserver(() => {
+  parent.postMessage({ type: 'resize', height: Math.ceil(plan.getBoundingClientRect().height) }, '*')
+}).observe(plan)

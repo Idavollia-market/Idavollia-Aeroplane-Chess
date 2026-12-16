@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>飞行棋 · 航线图</title>
+  <link rel="stylesheet" href="./panel.css">
+  <script defer src="./motion-scheduler.js"></script>
+  <script defer src="./panel-session.js"></script>
+  <script defer src="./panel.js"></script>
+</head>
+<body>
+  <main class="tableau">
+    <div class="board-stage fit" role="group" aria-label="飞行棋棋盘">
+      <div class="board" id="board">
+        <img class="map" src="./assets/board.webp" alt="顺时针公共航线与四色终点航道" draggable="false">
+        <div id="cells" aria-hidden="true"></div>
+        <i id="landing" aria-hidden="true" hidden></i>
+        <div id="planes"></div>
+      </div>
+    </div>
+    <section class="dispatch" aria-label="对局与操作">
+      <div class="turn-bar">
+        <header><span id="round"></span><h1 id="turn">等待棋盘</h1></header>
+        <div class="dice-row">
+          <span class="die" id="die" data-instance-id="die" aria-live="polite">待掷</span>
+          <div id="controls"></div>
+        </div>
+        <div id="choices" class="choices" aria-label="可出动飞机"></div>
+        <div class="motion" id="motion" hidden><span id="motion-title"></span><button type="button" id="skip">跳过演出</button></div>
+        <button type="button" class="board-scale" id="board-scale" aria-controls="board" hidden>铺满宽度</button>
+      </div>
+      <p id="error" role="alert" hidden></p>
+      <div class="flight-info">
+        <p id="summary" role="status"></p>
+        <section class="fleet-progress" aria-labelledby="fleet-heading"><h2 id="fleet-heading">归航进度</h2><ol id="score"></ol></section>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

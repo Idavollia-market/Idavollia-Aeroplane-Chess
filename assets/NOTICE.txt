@@ -1,0 +1,5 @@
+Board artwork adapted from Fei xing qi board (BYGR).svg by Mliu92, https://commons.wikimedia.org/wiki/File:Fei_xing_qi_board_(BYGR).svg . Changes: AI-restyled enamel frame, map illustrations, colors and texture. This adapted board is licensed under CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/ .
+
+插件代码沿用 AI Tabletop Engine 仓库许可（LicenseRef-UNLICENSED）。
+本移植将附件棋盘缩放并编码为 WebP，在封面中使用了棋盘的裁切、旋转与合成。棋盘及其封面改编沿用 CC BY-SA 4.0。
+四色飞机和六张骰面取自用户提供的素材包，已缩放和转码；附件未标注其作者或单独许可。
