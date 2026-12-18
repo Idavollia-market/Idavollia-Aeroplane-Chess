@@ -77,15 +77,20 @@ fn viewer(access: ViewerAccess, id: &str) -> ViewerContext {
 }
 
 fn board_row(view: &ProjectedView) -> &[UiDirective] {
-    let [
-        UiDirective::NamedSandboxPanel { panel_id },
-        UiDirective::Row { children },
-    ] = view.ui_directives.as_slice()
-    else {
-        panic!("棋盘应通栏，其他组件应位于棋盘下方")
-    };
-    assert_eq!(panel_id, "board");
-    children
+    match view.ui_directives.as_slice() {
+        [UiDirective::NamedSandboxPanel { panel_id }] => {
+            assert_eq!(panel_id, "board");
+            &[]
+        }
+        [
+            UiDirective::NamedSandboxPanel { panel_id },
+            UiDirective::Row { children },
+        ] => {
+            assert_eq!(panel_id, "board");
+            children
+        }
+        _ => panic!("棋盘应通栏，其他组件应位于棋盘下方"),
+    }
 }
 
 #[test]
@@ -261,10 +266,12 @@ fn validation_rejects_wrong_actor_phase_plane_and_forged_dice() {
 }
 
 #[test]
-fn standard_table_offers_exactly_the_authorized_board_picks_and_spectators_are_read_only() {
+fn selection_offers_exactly_the_authorized_planes_and_spectators_are_read_only() {
     let mut b = decode(init(2).data).unwrap();
     apply(&mut b, "roll", json!({}), 5);
     let mine = b.project(viewer(ViewerAccess::Player, "p1"));
+    assert!(mine.public_state.get("winner").is_none());
+    assert!(mine.public_state["fleets"][1]["planes"][0].get("destination").is_none());
     assert_eq!(
         mine.public_state["fleets"][0]["planes"][0]["destination"],
         json!({"cell":"yellow-apron","label":"黄方起飞坪","legs":[{"maneuver":"起飞","location":"黄方起飞坪"}]})
@@ -273,21 +280,8 @@ fn standard_table_offers_exactly_the_authorized_board_picks_and_spectators_are_r
         mine.allowed_actions[0].payload_schema["properties"]["plane"]["enum"],
         json!([1, 2, 3, 4])
     );
-    let picks = |view: &ProjectedView| -> Vec<Value> {
-        board_row(view)
-            .iter()
-            .filter_map(|d| match d {
-                UiDirective::TableScene { zones, .. } => Some(zones),
-                _ => None,
-            })
-            .flatten()
-            .flat_map(|z| &z.cards)
-            .filter_map(|c| c.pick.as_ref().map(|p| p.value.clone()))
-            .collect()
-    };
-    assert_eq!(picks(&mine), [json!(1), json!(2), json!(3), json!(4)]);
     assert!(
-        matches!(board_row(&mine), [UiDirective::NamedSandboxPanel { panel_id }, UiDirective::TableScene { .. }, UiDirective::ActionBar] if panel_id == "flight_plan")
+        matches!(board_row(&mine), [UiDirective::NamedSandboxPanel { panel_id }, UiDirective::ActionBar] if panel_id == "flight_plan")
     );
     for (access, id) in [
         (ViewerAccess::Player, "p2"),
@@ -297,9 +291,9 @@ fn standard_table_offers_exactly_the_authorized_board_picks_and_spectators_are_r
         (ViewerAccess::AuthorizedSpectator, "p1"),
     ] {
         let v = b.project(viewer(access, id));
-        assert!(v.allowed_actions.is_empty() && picks(&v).is_empty());
+        assert!(v.allowed_actions.is_empty());
         assert!(
-            matches!(board_row(&v), [UiDirective::NamedSandboxPanel { panel_id }, UiDirective::TableScene { .. }] if panel_id == "flight_plan")
+            matches!(board_row(&v), [UiDirective::NamedSandboxPanel { panel_id }] if panel_id == "flight_plan")
         );
         assert_eq!(v.private_state, json!({}));
         assert_eq!(v.public_state, mine.public_state);
@@ -307,29 +301,22 @@ fn standard_table_offers_exactly_the_authorized_board_picks_and_spectators_are_r
 }
 
 #[test]
-fn fallback_table_groups_visible_positions_and_limits_choices_to_flyable_planes() {
+fn public_board_groups_positions_and_limits_choices_to_flyable_planes() {
     let mut b = decode(init(2).data).unwrap();
     b.fleets[0].planes = [0, 0, 55, FINISH];
     apply(&mut b, "roll", json!({}), 1);
     let view = b.project(viewer(ViewerAccess::Player, "p1"));
-    let scene = board_row(&view)
-        .iter()
-        .find_map(|d| match d {
-            UiDirective::TableScene { seats, zones, .. } => Some((seats, zones)),
-            _ => None,
-        })
-        .unwrap();
-    let (seats, zones) = scene;
-    let labels: Vec<_> = seats[0]
-        .badges
-        .iter()
-        .map(|badge| badge.label.as_str())
-        .collect();
-    assert_eq!(labels, ["①② 起飞坪", "③ 内道 5", "④ 终点"]);
-    assert_eq!(seats[1].badges[0].label, "①②③④ 机库");
-    let choices = zones.iter().find(|z| z.slot == TableSlot::Choices).unwrap();
-    assert_eq!(choices.cards.len(), 3);
-    assert_eq!(choices.cards[2].caption.as_deref(), Some("3 号 → 终点"));
+    let planes = &view.public_state["fleets"][0]["planes"];
+    assert_eq!(planes[0]["cell"], "yellow-apron");
+    assert_eq!(planes[1]["cell"], planes[0]["cell"]);
+    assert_eq!(planes[2]["cell"], "yellow-home-5");
+    assert_eq!(planes[3]["cell"], "yellow-home-6");
+    assert_eq!(view.public_state["fleets"][1]["planes"][0]["cell"], "red-hangar-1");
+    assert_eq!(
+        view.allowed_actions[0].payload_schema["properties"]["plane"]["enum"],
+        json!([1, 2, 3])
+    );
+    assert_eq!(planes[2]["destination"]["cell"], "yellow-home-6");
 }
 
 #[test]
@@ -337,10 +324,7 @@ fn plan_mounts_only_for_selection_and_shows_the_route_used_by_the_rules() {
     let mut b = decode(init(2).data).unwrap();
     b.fleets[0].planes[0] = 9;
     let project = |b: &Board| b.project(viewer(ViewerAccess::Player, "p1"));
-    assert!(matches!(
-        board_row(&project(&b)),
-        [UiDirective::TableScene { .. }, UiDirective::ActionBar]
-    ));
+    assert!(matches!(board_row(&project(&b)), [UiDirective::ActionBar]));
     apply(&mut b, "roll", json!({}), 5);
     let view = project(&b);
     let destination = &view.public_state["fleets"][0]["planes"][0]["destination"];
@@ -350,10 +334,7 @@ fn plan_mounts_only_for_selection_and_shows_the_route_used_by_the_rules() {
     assert_eq!(destination["legs"], json!(expected));
     apply(&mut b, "fly", json!({"plane":1}), 5);
     let after = project(&b);
-    assert!(matches!(
-        board_row(&after),
-        [UiDirective::TableScene { .. }]
-    ));
+    assert!(board_row(&after).is_empty());
     assert_eq!(
         destination["cell"],
         after.public_state["fleets"][0]["planes"][0]["cell"]
@@ -393,10 +374,7 @@ fn all_viewers_receive_the_same_public_flight_path_at_the_committed_step() {
             })
             .unwrap()
             .unwrap();
-        assert_eq!(p.cues.len(), 2);
-        assert_eq!(p.cues[1].kind, MotionKind::Float);
-        assert_eq!(p.cues[1].to, Some(BoardAnchor::seat("p1")));
-        assert_eq!(p.cues[1].group, p.cues[0].group);
+        assert_eq!(p.cues.len(), 1);
         assert_eq!(p.cues[0].from, Some(BoardAnchor::custom("yellow-hangar-2")));
         assert_eq!(p.cues[0].to, Some(BoardAnchor::custom("yellow-apron")));
         assert_eq!(

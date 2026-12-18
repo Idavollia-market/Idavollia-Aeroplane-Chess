@@ -99,7 +99,7 @@ impl AtpPlugin for AeroplaneChess {
             Err(message) => ValidationResult::Invalid {
                 code: "illegal_action".into(),
                 message: message.into(),
-                hint: None,
+                hint: Some("掷骰无需参数。选机时只填本次有落点预览的机号，不能指定骰点。".into()),
             },
         })
     }
@@ -137,15 +137,6 @@ impl AtpPlugin for AeroplaneChess {
         input: ProjectPresentationInput,
     ) -> Result<Option<Presentation>, AbiError> {
         Ok(presentation::project(&input.step_events))
-    }
-
-    fn extract_agent_context(&self, input: ExtractAgentContextInput) -> Result<Value, AbiError> {
-        let board = decode(input.state.data)?;
-        Ok(json!({
-            "phase":board.step.key(),"round_num":board.round,"viewer_id":input.viewer.viewer_id,
-            "players":board.seats(),"public_state":board.public_state(),"private_state":{},
-            "active_speaker_id":board.actor(),"allowed_actions":board.offers(&input.viewer),
-        }))
     }
 
     fn check_victory(&self, input: CheckVictoryInput) -> Result<Option<VictoryResult>, AbiError> {

@@ -61,15 +61,11 @@
       "component": "row"
     },
     {
-      "component": "table_scene"
-    },
-    {
       "component": "action_bar"
     }
   ],
   "assets": {
     "cover": "assets/cover.webp",
-    "table": "assets/table.webp",
     "images": {
       "board": "assets/board.webp",
       "yellow": "assets/yellow.webp",

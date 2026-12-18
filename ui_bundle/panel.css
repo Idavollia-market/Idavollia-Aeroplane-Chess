@@ -1,4 +1,4 @@
-/* 飞行棋棋盘与底部操作栏。棋子、航线和落点共用一张等比缩放的正方形棋盘。 */
+/* 飞行棋棋盘与操作栏。棋子、航线和落点共用一张等比缩放的正方形棋盘。 */
 :root { color-scheme: dark; font: 15px/1.45 "Source Sans 3", "Microsoft YaHei UI", sans-serif; background: #102a30; color: #faf3df; }
 * { box-sizing: border-box; }
 body { margin: 0; }
@@ -13,24 +13,14 @@ button:disabled { cursor: default; }
 .flight-plan button { justify-self: start; border: 0; background: #edd39a; color: #1c3132; font-weight: 700; }
 .flight-plan p { margin: 0; }
 .flight-plan ol { margin: .35rem 0 0; padding-left: 1.5rem; }
-.tableau { display: flex; flex-direction: column; width: 100%; max-height: 100dvh; container-type: inline-size; }
-.board-stage {
-  width: 100%;
-  aspect-ratio: 1;
-  /* 横屏给底栏留空间。遇到小窗口或很长的提示时，让底栏随页面滚动。 */
-  min-height: min(100cqi, 65dvh);
-  overflow: hidden auto;
-  container-type: size;
+.tableau {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  height: 100dvh;
   background: radial-gradient(ellipse at center, #23464a, #102a30 74%);
 }
-.board-stage:focus-visible { outline: 2px solid #ffef86; outline-offset: -2px; }
-.board-stage.fit {
-  /* 选机栏换行时为它让出高度；极矮的窗口仍保留可见的完整棋盘。 */
-  min-height: min(100cqi, 35dvh);
-  overflow: clip;
-}
-.board { position: relative; width: 100%; margin-inline: auto; aspect-ratio: 1; border-radius: 2.5%; overflow: hidden; box-shadow: 0 3px 12px #04111485; container-type: inline-size; }
-.board-stage.fit .board { width: min(100%, 100cqb); }
+.board-stage { display: grid; place-items: center; container-type: size; }
+.board { position: relative; width: min(100cqi, 100cqb); aspect-ratio: 1; border-radius: 2.5%; overflow: hidden; box-shadow: 0 3px 12px #04111485; container-type: inline-size; }
 .map { display: block; width: 100%; height: 100%; }
 .cell, .pawn { position: absolute; transform: translate(-50%,-50%); }
 .cell { width: 1px; height: 1px; pointer-events: none; }
@@ -42,7 +32,7 @@ button:disabled { cursor: default; }
 .pawn.playable:hover { outline-color: #ffdc69; z-index: 5; }
 .pawn:focus-visible { outline: 3px solid #ffef86; outline-offset: 3px; }
 .pawn.in-flight { pointer-events: none; z-index: 6; }
-.dispatch { flex: none; min-width: 0; padding: 6px clamp(10px, 2vw, 28px); border-top: 1px solid #bdac795c; background: #10272c; }
+.dispatch { overflow: auto; max-height: 55dvh; min-width: 0; padding: 6px clamp(10px, 2vw, 28px); border-top: 1px solid #bdac795c; background: #10272c; }
 .turn-bar, .flight-info, .fleet-progress, #score { display: flex; align-items: center; flex-wrap: wrap; }
 .turn-bar { gap: 6px clamp(12px, 2vw, 28px); }
 .turn-bar header { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px .65rem; min-width: 0; }
@@ -62,8 +52,7 @@ h1 { margin: 0; font-size: clamp(1.05rem, 2vw, 1.4rem); line-height: 1.3; overfl
 #summary, #error { font-size: .9rem; margin: 0; color: #e2e7db; overflow-wrap: anywhere; }
 #error { margin-top: 5px; color: #ffc8ad; }
 .motion { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; color: #f1dca2; font-size: .86rem; }
-.motion button, .board-scale { min-height: 44px; border: 1px solid #9c9a79; border-radius: 4px; background: transparent; padding: .25rem .6rem; }
-.board-scale { margin-inline-start: auto; color: #e4d3a7; font-size: .86rem; }
+.motion button { min-height: 44px; border: 1px solid #9c9a79; border-radius: 4px; background: transparent; padding: .25rem .6rem; }
 .fleet-progress, #score { min-width: 0; gap: 4px 1rem; }
 #score { margin: 0; padding: 0; list-style: none; }
 #score li { display: flex; align-items: center; min-width: 0; gap: .4rem; }
@@ -74,8 +63,21 @@ h1 { margin: 0; font-size: clamp(1.05rem, 2vw, 1.4rem); line-height: 1.3; overfl
   .turn-bar { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
   .turn-bar header { display: block; }
   .choices, .motion { grid-column: 1 / -1; }
-  .board-scale { justify-self: start; margin: 0; }
   .choices, #score { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .flight-info, .fleet-progress { display: grid; }
+  #score strong { margin-left: auto; }
+}
+
+@media (min-width: 760px) {
+  .tableau {
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 100dvh) clamp(266px, 28vw, 320px);
+    justify-content: center;
+  }
+  .dispatch { max-height: none; padding: 16px; border: 0; border-left: 1px solid #bdac795c; }
+  .turn-bar, .flight-info, .fleet-progress, #score { display: grid; gap: 12px; justify-content: stretch; }
+  .turn-bar header { display: grid; }
+  .flight-info { margin-top: 14px; padding-top: 14px; }
+  .choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #score strong { margin-left: auto; }
 }

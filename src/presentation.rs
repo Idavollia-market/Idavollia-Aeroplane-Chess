@@ -62,16 +62,6 @@ pub(super) fn project(events: &[GameEvent]) -> Option<Presentation> {
             _ => continue,
         };
         builder.push(cue);
-        // 原图面板播放完整航线；标准牌桌没有航线格，用对应席位上的浮字呈现同一段移动。
-        if matches!(event.event_type.as_str(), "plane_moved" | "plane_returned") {
-            let owner = p["owner_id"].as_str().or(event.actor_id.as_deref())?;
-            builder.push(
-                CueBuilder::new(MotionKind::Float)
-                    .to(BoardAnchor::seat(owner))
-                    .result(format!("{}{}", p["label"].as_str()?, p["title"].as_str()?))
-                    .hold_ms(0),
-            );
-        }
         builder.next_group();
     }
     builder.build()

@@ -26,7 +26,7 @@ impl Fleet {
         self.planes.iter().filter(|&&p| p == FINISH).count()
     }
 
-    /// 供标准牌桌、沙盒与演出跨帧追踪同一架飞机。
+    /// 供沙盒与演出跨帧追踪同一架飞机。
     pub fn plane_id(&self, index: usize) -> String {
         format!("{}-{}", self.color.key(), index + 1)
     }

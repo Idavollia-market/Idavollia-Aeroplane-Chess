@@ -11,7 +11,7 @@
 </head>
 <body>
   <main class="tableau">
-    <div class="board-stage fit" role="group" aria-label="飞行棋棋盘">
+    <div class="board-stage" role="group" aria-label="飞行棋棋盘">
       <div class="board" id="board">
         <img class="map" src="./assets/board.webp" alt="顺时针公共航线与四色终点航道" draggable="false">
         <div id="cells" aria-hidden="true"></div>
@@ -28,7 +28,6 @@
         </div>
         <div id="choices" class="choices" aria-label="可出动飞机"></div>
         <div class="motion" id="motion" hidden><span id="motion-title"></span><button type="button" id="skip">跳过演出</button></div>
-        <button type="button" class="board-scale" id="board-scale" aria-controls="board" hidden>铺满宽度</button>
       </div>
       <p id="error" role="alert" hidden></p>
       <div class="flight-info">

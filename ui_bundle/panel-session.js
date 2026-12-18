@@ -24,6 +24,17 @@ function connectFlightPanel(panelId, { sync, refreshActions, beforeSubmit }) {
     if (data.type === 'view_sync' && data.view?.public_state?.fleets) {
       const previous = view
       view = data.view
+      // 牌桌演出键和位置文案由同一格位推导，规则投影只保留机号与进度。
+      for (const fleet of view.public_state.fleets) {
+        for (const plane of fleet.planes) {
+          plane.id = fleet.color + '-' + plane.number
+          const home = fleet.color_name + '方'
+          const p = plane.progress
+          plane.location = p < 0 ? home + '机库' : p === 0 ? home + '起飞坪'
+            : p <= 50 ? '公共航线 ' + (Number(plane.cell.slice(5)) + 1) + ' 格'
+            : p === 56 ? home + '终点' : home + '航道第 ' + (p - 50) + ' 格'
+        }
+      }
       readOnly = data.read_only === true
       if (previous?.phase_seq !== view.phase_seq || previous?.viewer_id !== view.viewer_id) {
         pending = undefined
