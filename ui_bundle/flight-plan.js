@@ -5,7 +5,12 @@ const select = byId('plane')
 const fly = byId('fly')
 let fleet
 
-function refreshActions() {
+function refreshActions(state) {
+  if (state?.action_type === 'fly' && fleet?.planes.some(p => p.destination && p.number === state.payload?.plane)) {
+    select.value = String(state.payload.plane)
+    showRoute()
+    return
+  }
   fly.hidden = !select.value || !mayFly(fleet, Number(select.value))
 }
 

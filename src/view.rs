@@ -105,23 +105,16 @@ impl Board {
         data
     }
 
-    /// 棋盘沙盒已承载航线、骰面与选机；只给实际能行动的席位挂操作栏。
+    /// 棋盘沙盒已承载航线、骰面与选机；宿主根据本席可用行动生成浮条。
     pub fn project(&self, viewer: ViewerContext) -> ProjectedView {
         let allowed_actions = self.offers(&viewer);
-        let mut children = Vec::new();
-        if self.step == Step::Move {
-            children.push(UiDirective::NamedSandboxPanel {
-                panel_id: "flight_plan".into(),
-            });
-        }
-        if !allowed_actions.is_empty() {
-            children.push(UiDirective::ActionBar);
-        }
         let mut ui_directives = vec![UiDirective::NamedSandboxPanel {
             panel_id: "board".into(),
         }];
-        if !children.is_empty() {
-            ui_directives.push(UiDirective::Row { children });
+        if self.step == Step::Move {
+            ui_directives.push(UiDirective::NamedSandboxPanel {
+                panel_id: "flight_plan".into(),
+            });
         }
         ProjectedView {
             room_id: self.room_id.clone(),

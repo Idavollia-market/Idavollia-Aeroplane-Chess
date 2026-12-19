@@ -1,4 +1,4 @@
-/** 飞行棋沙盒面板。把公开格位投到原图坐标，只提交宿主提供的动作及机号。 */
+/** 飞行棋沙盒面板。把公开格位投到原图坐标，只预填宿主提供的动作及机号。 */
 'use strict'
 
 const colors = ['yellow', 'green', 'red', 'blue']
@@ -129,11 +129,12 @@ function refreshActions() {
       const dest = document.createElement('small')
       dest.textContent = plane.destination.label
       bindLanding(choice, plane.destination)
+      choice.setAttribute('aria-pressed', String(flightDraft.state.payload?.plane === plane.number))
       choice.append(dest)
       choices.append(choice)
     }
-  } else if (pending || sentPhase === view.phase_seq) {
-    controls.textContent = '正在提交…'
+  } else if (flightDraft.busy) {
+    controls.textContent = '行动处理中…'
   } else {
     controls.textContent = readOnly ? '只读棋盘' : view.phase === 'over' ? '对局结束' : '等待行动'
   }

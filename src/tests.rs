@@ -76,21 +76,9 @@ fn viewer(access: ViewerAccess, id: &str) -> ViewerContext {
     }
 }
 
-fn board_row(view: &ProjectedView) -> &[UiDirective] {
-    match view.ui_directives.as_slice() {
-        [UiDirective::NamedSandboxPanel { panel_id }] => {
-            assert_eq!(panel_id, "board");
-            &[]
-        }
-        [
-            UiDirective::NamedSandboxPanel { panel_id },
-            UiDirective::Row { children },
-        ] => {
-            assert_eq!(panel_id, "board");
-            children
-        }
-        _ => panic!("棋盘应通栏，其他组件应位于棋盘下方"),
-    }
+fn board_panels(view: &ProjectedView) -> &[UiDirective] {
+    assert!(matches!(&view.ui_directives[0], UiDirective::NamedSandboxPanel { panel_id } if panel_id == "board"));
+    &view.ui_directives[1..]
 }
 
 #[test]
@@ -281,7 +269,7 @@ fn selection_offers_exactly_the_authorized_planes_and_spectators_are_read_only()
         json!([1, 2, 3, 4])
     );
     assert!(
-        matches!(board_row(&mine), [UiDirective::NamedSandboxPanel { panel_id }, UiDirective::ActionBar] if panel_id == "flight_plan")
+        matches!(board_panels(&mine), [UiDirective::NamedSandboxPanel { panel_id }] if panel_id == "flight_plan")
     );
     for (access, id) in [
         (ViewerAccess::Player, "p2"),
@@ -293,7 +281,7 @@ fn selection_offers_exactly_the_authorized_planes_and_spectators_are_read_only()
         let v = b.project(viewer(access, id));
         assert!(v.allowed_actions.is_empty());
         assert!(
-            matches!(board_row(&v), [UiDirective::NamedSandboxPanel { panel_id }] if panel_id == "flight_plan")
+            matches!(board_panels(&v), [UiDirective::NamedSandboxPanel { panel_id }] if panel_id == "flight_plan")
         );
         assert_eq!(v.private_state, json!({}));
         assert_eq!(v.public_state, mine.public_state);
@@ -324,7 +312,8 @@ fn plan_mounts_only_for_selection_and_shows_the_route_used_by_the_rules() {
     let mut b = decode(init(2).data).unwrap();
     b.fleets[0].planes[0] = 9;
     let project = |b: &Board| b.project(viewer(ViewerAccess::Player, "p1"));
-    assert!(matches!(board_row(&project(&b)), [UiDirective::ActionBar]));
+    assert!(board_panels(&project(&b)).is_empty());
+    assert_eq!(project(&b).allowed_actions[0].action_type, "roll");
     apply(&mut b, "roll", json!({}), 5);
     let view = project(&b);
     let destination = &view.public_state["fleets"][0]["planes"][0]["destination"];
@@ -334,7 +323,7 @@ fn plan_mounts_only_for_selection_and_shows_the_route_used_by_the_rules() {
     assert_eq!(destination["legs"], json!(expected));
     apply(&mut b, "fly", json!({"plane":1}), 5);
     let after = project(&b);
-    assert!(board_row(&after).is_empty());
+    assert!(board_panels(&after).is_empty());
     assert_eq!(
         destination["cell"],
         after.public_state["fleets"][0]["planes"][0]["cell"]

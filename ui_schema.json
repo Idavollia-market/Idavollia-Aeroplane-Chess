@@ -56,12 +56,6 @@
   "components": [
     {
       "component": "sandbox_panel"
-    },
-    {
-      "component": "row"
-    },
-    {
-      "component": "action_bar"
     }
   ],
   "assets": {
