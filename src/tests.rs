@@ -359,6 +359,7 @@ fn layout_tree_uses_responsive_row_in_move_and_single_board_in_roll_and_over() {
             "component": "layout",
             "root": {
                 "kind": "item",
+                "height": "auto",
                 "content": { "component": "sandbox_panel", "panel_id": "board" }
             }
         }])
@@ -371,7 +372,7 @@ fn layout_tree_uses_responsive_row_in_move_and_single_board_in_roll_and_over() {
     assert_eq!(move_wire[0]["root"]["kind"], "row");
     assert!(move_wire[0]["root"].get("width").is_none());
     assert_eq!(move_wire[0]["root"]["children"][0]["width"], json!({"fr": 2}));
-    assert_eq!(move_wire[0]["root"]["children"][0]["height"], "fill");
+    assert_eq!(move_wire[0]["root"]["children"][0]["height"], "auto");
     assert_eq!(move_wire[0]["root"]["children"][0]["min_width"], 480);
     assert_eq!(
         move_wire[0]["root"]["children"][0]["content"],

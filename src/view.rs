@@ -114,7 +114,7 @@ impl Board {
                     panel_id: "board".into(),
                 })
                 .width(fr(2))
-                .height(fill())
+                .height(auto())
                 .min_width(480),
                 item(StageComponent::NamedSandboxPanel {
                     panel_id: "flight_plan".into(),
@@ -125,9 +125,12 @@ impl Board {
                 .max_width(380),
             ]))
         } else {
-            layout(item(StageComponent::NamedSandboxPanel {
-                panel_id: "board".into(),
-            }))
+            layout(
+                item(StageComponent::NamedSandboxPanel {
+                    panel_id: "board".into(),
+                })
+                .height(auto()),
+            )
         };
         let ui_directives = vec![stage];
         ProjectedView {
