@@ -1,4 +1,4 @@
-/** 飞行棋面板与宿主的消息协议。每个页面独立接收席位投影，按当前阶段预填获准动作。 */
+/** 飞行棋面板与宿主的消息协议。每个页面独立接收席位投影，按布局模式上报高度并预填获准动作。 */
 'use strict'
 
 const byId = id => document.getElementById(id)
@@ -16,14 +16,39 @@ function mayFly(fleet, number) {
     offer('fly')?.payload_schema?.properties?.plane?.enum?.includes(number)
 }
 
-function connectFlightPanel(panelId, { sync, refreshActions, beforeSubmit }) {
+function connectFlightPanel(panelId, { sync, refreshActions, beforeSubmit, resizeRoot, extraObserved = [] }) {
+  let heightMode = 'auto'
+  let lastHeight = 0
+  document.documentElement.dataset.layoutHeight = heightMode
+
+  function reportHeight(force = false) {
+    if (!resizeRoot || heightMode !== 'auto') return
+    const height = Math.ceil(resizeRoot.getBoundingClientRect().height)
+    if (!Number.isFinite(height) || height <= 0) return
+    if (force || lastHeight === 0 || Math.abs(height - lastHeight) >= 2) {
+      lastHeight = height
+      parent.postMessage({ type: 'resize', height }, '*')
+    }
+  }
+
   flightDraft = window.connectDraft((state, message) => {
     byId('error').textContent = message
     byId('error').hidden = !message
     refreshActions(state)
+    reportHeight()
   })
   window.addEventListener('message', ({ source, data }) => {
     if (source !== parent || !data) return
+    if (data.type === 'layout_mode' && (data.height === 'auto' || data.height === 'allocated')) {
+      heightMode = data.height
+      document.documentElement.dataset.layoutHeight = heightMode
+      if (heightMode === 'auto') {
+        lastHeight = 0
+        reportHeight(true)
+        requestAnimationFrame(() => reportHeight(true))
+      }
+      return
+    }
     if (data.type === 'view_sync' && data.view?.public_state?.fleets) {
       const previous = view
       view = data.view
@@ -43,9 +68,20 @@ function connectFlightPanel(panelId, { sync, refreshActions, beforeSubmit }) {
         byId('error').hidden = true
       }
       sync(data, previous)
+      reportHeight()
     }
   })
+
+  if (resizeRoot && typeof ResizeObserver === 'function') {
+    const observer = new ResizeObserver(() => reportHeight())
+    observer.observe(resizeRoot)
+    for (const el of extraObserved) {
+      if (el) observer.observe(el)
+    }
+  }
+  window.addEventListener('resize', () => reportHeight())
   parent.postMessage({ type: 'ready' }, '*')
+  requestAnimationFrame(() => reportHeight())
 
   return (kind, payload) => {
     const allowed = offer(kind)

@@ -105,17 +105,31 @@ impl Board {
         data
     }
 
-    /// 棋盘沙盒已承载航线、骰面与选机；宿主根据本席可用行动生成浮条。
+    /// 棋盘沙盒已承载航线、骰面与选机；选机阶段并排挂载航线预览面板，窄屏自动纵排。
     pub fn project(&self, viewer: ViewerContext) -> ProjectedView {
         let allowed_actions = self.offers(&viewer);
-        let mut ui_directives = vec![UiDirective::NamedSandboxPanel {
-            panel_id: "board".into(),
-        }];
-        if self.step == Step::Move {
-            ui_directives.push(UiDirective::NamedSandboxPanel {
-                panel_id: "flight_plan".into(),
-            });
-        }
+        let stage = if self.step == Step::Move {
+            layout(row([
+                item(StageComponent::NamedSandboxPanel {
+                    panel_id: "board".into(),
+                })
+                .width(fr(2))
+                .height(fill())
+                .min_width(480),
+                item(StageComponent::NamedSandboxPanel {
+                    panel_id: "flight_plan".into(),
+                })
+                .width(fr(1))
+                .height(auto())
+                .min_width(260)
+                .max_width(380),
+            ]))
+        } else {
+            layout(item(StageComponent::NamedSandboxPanel {
+                panel_id: "board".into(),
+            }))
+        };
+        let ui_directives = vec![stage];
         ProjectedView {
             room_id: self.room_id.clone(),
             viewer_id: viewer.viewer_id,

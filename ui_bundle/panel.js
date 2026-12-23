@@ -226,22 +226,11 @@ const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)')
 motionPreference.addEventListener('change', () => { if (motionPreference.matches) scheduler.skip() })
 
 const dispatch = document.querySelector('.dispatch')
-const wide = window.matchMedia('(min-width: 760px)')
 const tableau = document.querySelector('.tableau')
-let hostHeight = window.outerHeight
-let visibleLimit = Infinity
-
-function reportHeight() {
-  // iframe 的 innerHeight 是上次申请的高度。用窗口高度为宿主标题、边距和操作栏留出空间。
-  const available = hostHeight > 0 ? hostHeight - 168 : 540
-  const ideal = wide.matches
-    ? window.innerWidth - dispatch.offsetWidth
-    : window.innerWidth + dispatch.scrollHeight + 1
-  const height = Math.max(260, Math.min(ideal, available, visibleLimit, 760))
-  parent.postMessage({ type: 'resize', height }, '*')
-}
 
 const submit = connectFlightPanel('board', {
+  resizeRoot: tableau,
+  extraObserved: [dispatch],
   refreshActions,
   beforeSubmit: () => scheduler.preempt(),
   sync(data, previous) {
@@ -256,27 +245,5 @@ const submit = connectFlightPanel('board', {
     render()
     if (!visualBatch) scheduler.resetHistory()
     scheduler.schedule(visualBatch, data.speed)
-    reportHeight()
   },
 })
-const sizeObserver = new ResizeObserver(reportHeight)
-sizeObserver.observe(tableau)
-sizeObserver.observe(dispatch)
-
-// 外层窗口只改变高度时，固定高度的 iframe 不会收到 resize 事件。
-window.setInterval(() => {
-  if (hostHeight !== window.outerHeight) {
-    hostHeight = window.outerHeight
-    visibleLimit = Infinity
-    reportHeight()
-  }
-}, 300)
-
-// 宿主工具栏占用额外空间时按实际可见高度收缩，用户向下滚动时不改变布局。
-new IntersectionObserver(([entry]) => {
-  const visible = entry.intersectionRect
-  if (visible.top <= 1 && visible.height >= 260 && visible.height < entry.boundingClientRect.height - 1) {
-    visibleLimit = Math.floor(visible.height)
-    reportHeight()
-  }
-}, { threshold: 1 }).observe(tableau)

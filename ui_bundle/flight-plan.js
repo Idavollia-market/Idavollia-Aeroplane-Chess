@@ -26,7 +26,9 @@ function showRoute() {
   refreshActions()
 }
 
+const plan = document.querySelector('.flight-plan')
 const submit = connectFlightPanel('flight_plan', {
+  resizeRoot: plan,
   refreshActions,
   sync(_data, previous) {
     // 同一决策点的倍速或只读状态更新不打断正在浏览的下拉框。
@@ -51,7 +53,3 @@ const submit = connectFlightPanel('flight_plan', {
 
 select.addEventListener('change', showRoute)
 fly.addEventListener('click', () => submit('fly', { plane: Number(select.value) }))
-const plan = document.querySelector('.flight-plan')
-new ResizeObserver(() => {
-  parent.postMessage({ type: 'resize', height: Math.ceil(plan.getBoundingClientRect().height) }, '*')
-}).observe(plan)

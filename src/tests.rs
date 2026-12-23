@@ -76,9 +76,31 @@ fn viewer(access: ViewerAccess, id: &str) -> ViewerContext {
     }
 }
 
-fn board_panels(view: &ProjectedView) -> &[UiDirective] {
-    assert!(matches!(&view.ui_directives[0], UiDirective::NamedSandboxPanel { panel_id } if panel_id == "board"));
-    &view.ui_directives[1..]
+fn collect_panel_ids<'a>(node: &'a LayoutNode, out: &mut Vec<&'a str>) {
+    match node {
+        LayoutNode::Row { children, .. } | LayoutNode::Column { children, .. } => {
+            assert!(!children.is_empty(), "布局容器不得为空");
+            for child in children {
+                collect_panel_ids(child, out);
+            }
+        }
+        LayoutNode::Item { content, .. } => {
+            if let StageComponent::NamedSandboxPanel { panel_id } = content {
+                out.push(panel_id.as_str());
+            }
+        }
+    }
+}
+
+fn board_panels(view: &ProjectedView) -> Vec<&str> {
+    assert_eq!(view.ui_directives.len(), 1);
+    let UiDirective::Layout { root } = &view.ui_directives[0] else {
+        panic!("顶层舞台指令应为 layout");
+    };
+    let mut ids = Vec::new();
+    collect_panel_ids(root, &mut ids);
+    assert_eq!(ids.first().copied(), Some("board"));
+    ids[1..].to_vec()
 }
 
 #[test]
@@ -268,9 +290,7 @@ fn selection_offers_exactly_the_authorized_planes_and_spectators_are_read_only()
         mine.allowed_actions[0].payload_schema["properties"]["plane"]["enum"],
         json!([1, 2, 3, 4])
     );
-    assert!(
-        matches!(board_panels(&mine), [UiDirective::NamedSandboxPanel { panel_id }] if panel_id == "flight_plan")
-    );
+    assert_eq!(board_panels(&mine), vec!["flight_plan"]);
     for (access, id) in [
         (ViewerAccess::Player, "p2"),
         (ViewerAccess::Player, "outsider"),
@@ -280,9 +300,7 @@ fn selection_offers_exactly_the_authorized_planes_and_spectators_are_read_only()
     ] {
         let v = b.project(viewer(access, id));
         assert!(v.allowed_actions.is_empty());
-        assert!(
-            matches!(board_panels(&v), [UiDirective::NamedSandboxPanel { panel_id }] if panel_id == "flight_plan")
-        );
+        assert_eq!(board_panels(&v), vec!["flight_plan"]);
         assert_eq!(v.private_state, json!({}));
         assert_eq!(v.public_state, mine.public_state);
     }
@@ -328,6 +346,55 @@ fn plan_mounts_only_for_selection_and_shows_the_route_used_by_the_rules() {
         destination["cell"],
         after.public_state["fleets"][0]["planes"][0]["cell"]
     );
+}
+
+#[test]
+fn layout_tree_uses_responsive_row_in_move_and_single_board_in_roll_and_over() {
+    let mut b = decode(init(2).data).unwrap();
+    let roll_view = b.project(viewer(ViewerAccess::Player, "p1"));
+    let roll_wire = serde_json::to_value(&roll_view.ui_directives).unwrap();
+    assert_eq!(
+        roll_wire,
+        json!([{
+            "component": "layout",
+            "root": {
+                "kind": "item",
+                "content": { "component": "sandbox_panel", "panel_id": "board" }
+            }
+        }])
+    );
+
+    apply(&mut b, "roll", json!({}), 5);
+    let move_view = b.project(viewer(ViewerAccess::Spectator, "observer"));
+    let move_wire = serde_json::to_value(&move_view.ui_directives).unwrap();
+    assert_eq!(move_wire[0]["component"], "layout");
+    assert_eq!(move_wire[0]["root"]["kind"], "row");
+    assert!(move_wire[0]["root"].get("width").is_none());
+    assert_eq!(move_wire[0]["root"]["children"][0]["width"], json!({"fr": 2}));
+    assert_eq!(move_wire[0]["root"]["children"][0]["height"], "fill");
+    assert_eq!(move_wire[0]["root"]["children"][0]["min_width"], 480);
+    assert_eq!(
+        move_wire[0]["root"]["children"][0]["content"],
+        json!({"component": "sandbox_panel", "panel_id": "board"})
+    );
+    assert_eq!(move_wire[0]["root"]["children"][1]["width"], json!({"fr": 1}));
+    assert_eq!(move_wire[0]["root"]["children"][1]["height"], "auto");
+    assert_eq!(move_wire[0]["root"]["children"][1]["min_width"], 260);
+    assert_eq!(move_wire[0]["root"]["children"][1]["max_width"], 380);
+    assert_eq!(
+        move_wire[0]["root"]["children"][1]["content"],
+        json!({"component": "sandbox_panel", "panel_id": "flight_plan"})
+    );
+
+    b.fleets[0].planes = [FINISH, FINISH, FINISH, 50];
+    b.step = Step::Roll;
+    fly(&mut b, 4, 6);
+    assert_eq!(b.step, Step::Over);
+    let over_view = b.project(viewer(ViewerAccess::AuthorizedReplay, "p1"));
+    assert!(over_view.allowed_actions.is_empty());
+    assert!(board_panels(&over_view).is_empty());
+    let over_wire = serde_json::to_value(&over_view.ui_directives).unwrap();
+    assert_eq!(over_wire[0]["root"]["kind"], "item");
 }
 
 #[test]
