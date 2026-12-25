@@ -16,8 +16,12 @@ function refreshActions(state) {
 
 function showRoute() {
   for (const row of byId('compare').children) row.setAttribute('aria-pressed', String(row.value === select.value))
-  const plane = fleet.planes.find(p => p.number === Number(select.value))
-  byId('origin').textContent = '出发地 · ' + plane.location
+  const plane = fleet?.planes.find(p => p.number === Number(select.value))
+  if (!plane?.destination) {
+    fly.hidden = true
+    return
+  }
+  byId('origin').textContent = plane.location + ' → ' + plane.destination.label + ' · ' + (plane.destination.returns ? '撞回 ' + plane.destination.returns + ' 架' : '无撞机')
   byId('legs').replaceChildren(...plane.destination.legs.map(leg => {
     const item = document.createElement('li')
     item.textContent = leg.maneuver + ' → ' + leg.location
@@ -33,7 +37,7 @@ const submit = connectFlightPanel('flight_plan', {
   refreshActions,
   sync(_data, previous) {
     // 同一决策点的倍速或只读状态更新不打断正在浏览的下拉框。
-    if (previous?.phase_seq === view.phase_seq && previous?.viewer_id === view.viewer_id) {
+    if (previous?.room_id === view.room_id && previous?.phase_seq === view.phase_seq && previous?.viewer_id === view.viewer_id) {
       refreshActions()
       return
     }
@@ -44,7 +48,8 @@ const submit = connectFlightPanel('flight_plan', {
       const row = document.createElement('button')
       row.type = 'button'
       row.value = String(p.number)
-      row.textContent = p.number + ' 号 · ' + p.destination.label + (p.destination.returns ? ' · 撞回 ' + p.destination.returns + ' 架' : '')
+      const route = p.destination.legs.map(leg => leg.maneuver).join(' → ')
+      row.textContent = p.number + ' 号 · ' + route + ' → ' + p.destination.label + (p.destination.returns ? ' · 撞回 ' + p.destination.returns + ' 架' : '')
       row.onclick = () => { select.value = row.value; showRoute() }
       return row
     }))
