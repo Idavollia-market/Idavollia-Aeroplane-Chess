@@ -217,6 +217,11 @@ impl Board {
         )]
     }
 
+    /// 在副本上执行同一条航线，计入跨线飞越与叠机，不消耗随机数。
+    pub(super) fn projected_returns(&self, index: usize) -> usize {
+        self.clone().fly(index).iter().filter(|e| e.event_type == "plane_returned").count()
+    }
+
     fn fly(&mut self, index: usize) -> Vec<NewEvent> {
         // 仅在掷骰已成功且有合法选项时才进入选机阶段。
         let die = self.die.expect("选机阶段应有骰面");

@@ -15,6 +15,7 @@ function refreshActions(state) {
 }
 
 function showRoute() {
+  for (const row of byId('compare').children) row.setAttribute('aria-pressed', String(row.value === select.value))
   const plane = fleet.planes.find(p => p.number === Number(select.value))
   byId('origin').textContent = '出发地 · ' + plane.location
   byId('legs').replaceChildren(...plane.destination.legs.map(leg => {
@@ -39,6 +40,14 @@ const submit = connectFlightPanel('flight_plan', {
     fleet = view.public_state.fleets.find(f => f.actor_id === view.active_speaker_id)
     // 宿主可能在卸载前投递下一阶段的视图，先撤去旧选项。
     const candidates = fleet?.planes.filter(p => p.destination) || []
+    byId('compare').replaceChildren(...candidates.map(p => {
+      const row = document.createElement('button')
+      row.type = 'button'
+      row.value = String(p.number)
+      row.textContent = p.number + ' 号 · ' + p.destination.label + (p.destination.returns ? ' · 撞回 ' + p.destination.returns + ' 架' : '')
+      row.onclick = () => { select.value = row.value; showRoute() }
+      return row
+    }))
     const selected = Number(select.value)
     select.replaceChildren(...candidates.map(p => new Option(fleet.color_name + '方 ' + p.number + ' 号机', p.number)))
     if (candidates.some(p => p.number === selected)) select.value = String(selected)

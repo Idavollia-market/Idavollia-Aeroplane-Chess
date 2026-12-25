@@ -60,10 +60,17 @@ function bindLanding(node, destination) {
   const marker = byId('landing')
   const show = () => {
     if (node.disabled || !offer('fly')) return
+    document.querySelectorAll('.stop').forEach(n => n.classList.remove('stop'))
+    for (const key of (destination.stops ?? []).slice(0, -1)) {
+      document.querySelector('[data-anchor="custom:' + key + '"]')?.classList.add('stop')
+    }
     positionAt(marker, cells.get(destination.cell))
     marker.hidden = false
   }
-  const hide = () => { marker.hidden = true }
+  const hide = () => {
+    marker.hidden = true
+    document.querySelectorAll('.stop').forEach(n => n.classList.remove('stop'))
+  }
   node.addEventListener('pointerenter', show)
   node.addEventListener('focus', show)
   node.addEventListener('pointerleave', hide)
@@ -109,6 +116,7 @@ function drawPlanes() {
 }
 
 function refreshActions() {
+  document.querySelectorAll('.stop').forEach(n => n.classList.remove('stop'))
   byId('landing').hidden = true
   const controls = byId('controls')
   const choices = byId('choices')
@@ -127,7 +135,7 @@ function refreshActions() {
       if (!mayFly(f, plane.number)) continue
       const choice = button(plane.number + ' 号机', () => submit('fly', { plane: plane.number }))
       const dest = document.createElement('small')
-      dest.textContent = plane.destination.label
+      dest.textContent = plane.destination.label + (plane.destination.returns ? ' · 撞回 ' + plane.destination.returns + ' 架' : '')
       bindLanding(choice, plane.destination)
       choice.setAttribute('aria-pressed', String(flightDraft.state.payload?.plane === plane.number))
       choice.append(dest)

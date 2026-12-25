@@ -64,7 +64,11 @@ impl Board {
         let legs: Vec<_> = path.iter().map(|leg| {
             json!({"maneuver": leg.kind.title(), "location": color.cell(i, leg.to).label()})
         }).collect();
-        Some(json!({"cell": destination.key(), "label": destination.label(), "legs": legs}))
+        let mut plan = json!({"cell": destination.key(), "label": destination.label(), "legs": legs});
+        let hits = self.projected_returns(i);
+        if hits > 0 { plan["returns"] = json!(hits); }
+        plan["stops"] = json!(path.iter().map(|leg| color.cell(i, leg.to).key()).collect::<Vec<_>>());
+        Some(plan)
     }
 
     /// 原图点选、归航进度与 AI 读取同一盘面；选机预览也由权威路线计算。

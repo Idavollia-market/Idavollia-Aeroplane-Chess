@@ -119,3 +119,8 @@ html[data-layout-height="allocated"] .flight-plan {
     max-height: none;
   }
 }
+
+#compare {display:grid;gap:6px}
+#compare button {width:100%;text-align:left;background:#1b4045;color:#f6eacf;border:1px solid #537377}
+#compare button[aria-pressed=true] {border-color:#ebcf91;color:#ffdb90;background:#254e51}
+.cell.stop {width:4%;height:4%;border:2px solid #ffe88b;background:#0c3539b8;border-radius:50%;z-index:4}
