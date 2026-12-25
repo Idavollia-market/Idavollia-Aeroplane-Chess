@@ -212,7 +212,9 @@ fn express_returns_enemies_on_landings_and_crossing_but_spares_passed_and_friend
     b.fleets[0].planes = [15, 30, -1, -1];
     b.fleets[1].planes = [5, 17, 17, 4]; // 黄方相对 18、30、30、17 格。
     b.fleets[2].planes = [53, 53, 52, 54];
-    let events = fly(&mut b, 1, 3);
+    apply(&mut b, "roll", json!({}), 3);
+    assert_eq!(b.public_state()["fleets"][0]["planes"][0]["destination"]["returns"], 5);
+    let events = apply(&mut b, "fly", json!({"plane":1}), 3);
     assert_eq!(b.fleets[0].planes, [34, 30, -1, -1]);
     assert_eq!(b.fleets[1].planes, [-1, -1, -1, 4]);
     assert_eq!(b.fleets[2].planes, [-1, -1, 52, 54]);
@@ -284,7 +286,7 @@ fn selection_offers_exactly_the_authorized_planes_and_spectators_are_read_only()
     assert!(mine.public_state["fleets"][1]["planes"][0].get("destination").is_none());
     assert_eq!(
         mine.public_state["fleets"][0]["planes"][0]["destination"],
-        json!({"cell":"yellow-apron","label":"黄方起飞坪","legs":[{"maneuver":"起飞","location":"黄方起飞坪"}]})
+        json!({"cell":"yellow-apron","label":"黄方起飞坪","stops":["yellow-apron"],"legs":[{"maneuver":"起飞","location":"黄方起飞坪"}]})
     );
     assert_eq!(
         mine.allowed_actions[0].payload_schema["properties"]["plane"]["enum"],
